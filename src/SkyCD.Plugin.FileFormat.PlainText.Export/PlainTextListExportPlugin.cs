@@ -7,7 +7,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.FileFormats;
-using SkyCD.Plugin.EncodingProfiles;
+using SkyCD.Text.Encodings;
 using SkyCD.Plugin.ExportFormatting;
 using SkyCD.Plugin.FileFormat.PlainText.Export.Exceptions;
 using SkyCD.Plugin.FileFormat.PlainText.Export.Models;
