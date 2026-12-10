@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -37,7 +38,7 @@ public sealed class ExportFormatTests : IDisposable
         {
             Path = @"C:\Music\Track.mp3",
             Size = 12345,
-            Properties = new Dictionary<string, object?> { ["LastWriteTime"] = "2024-07-14T09:30:45Z" }
+            Properties = new Dictionary<string, object?> { [KnownPropertyKeys.LastWriteTime] = "2024-07-14T09:30:45Z" }
         };
 
         IFileExporter plugin = new PlainTextListExportPlugin();

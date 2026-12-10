@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using SkyCD.Plugin.ExportFormatting;
 using SkyCD.Plugin.FileFormat.PlainText.Export.Exceptions;
 using SkyCD.Plugin.FileFormat.PlainText.Export.Models;
@@ -43,7 +44,7 @@ public sealed class PlainTextListExportPlugin : IFileExporter
             ["Path"] = ["path", "fullpath", "relativepath", "full_path"],
             ["Kind"] = ["kind", "type", "entrykind"],
             ["SizeBytes"] = ["sizebytes", "size"],
-            ["Modified"] = ["modified", "modifiedutc", "lastmodified", "lastmodifiedutc", "date", "lastwritetime"],
+            ["Modified"] = ["modified", "modifiedutc", "lastmodified", "lastmodifiedutc", "date", KnownPropertyKeys.LastWriteTime],
             ["Description"] = ["description", "comment", "info"],
             ["Disk"] = ["disk", "media", "medianame", "diskname"]
         };
