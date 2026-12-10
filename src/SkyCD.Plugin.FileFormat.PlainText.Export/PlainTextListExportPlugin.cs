@@ -1,16 +1,18 @@
-using System;
+using SkyCD.Plugin.ExportFormatting;
+using SkyCD.Plugin.FileFormat.PlainText.Export.Exceptions;
+using SkyCD.Plugin.FileFormat.PlainText.Export.Models;
+using SkyCD.SDK.Capabilities.Catalog;
+using SkyCD.SDK.Capabilities.FileFormats;
+using SkyCD.Text.Encodings;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
-using System.Threading;
+using System.Text.Json;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.FileFormats;
-using SkyCD.Text.Encodings;
-using SkyCD.Plugin.ExportFormatting;
-using SkyCD.Plugin.FileFormat.PlainText.Export.Exceptions;
-using SkyCD.Plugin.FileFormat.PlainText.Export.Models;
+using System.Threading;
+using System;
 using Wcwidth;
 
 namespace SkyCD.Plugin.FileFormat.PlainText.Export;
@@ -26,11 +28,10 @@ namespace SkyCD.Plugin.FileFormat.PlainText.Export;
 /// Column width is the maximum of header and rendered values capped by the
 /// configured limit; longer values truncate with an ellipsis and embedded
 /// CR/LF/tab characters normalize to spaces. Size columns right-align, other
-/// columns left-align. Widths are measured exactly for re-enumerable sources and
-/// over a bounded first pass otherwise; file targets are written to a temporary
-/// sibling and atomically replaced after success.
+/// columns left-align. Widths are measured over a bounded prefix of the record stream.
+/// The completed output is published from a temporary sibling without replacing an existing file.
 /// </remarks>
-public sealed class PlainTextListExportPlugin : IFileFormatPluginCapability, IDataLossAwareFileFormatCapability
+public sealed class PlainTextListExportPlugin : IFileExporter
 {
     public static readonly IReadOnlyList<string> DefaultColumns =
         ["Name", "Path", "Kind", "SizeBytes", "Modified", "Description", "Disk"];
@@ -42,7 +43,7 @@ public sealed class PlainTextListExportPlugin : IFileFormatPluginCapability, IDa
             ["Path"] = ["path", "fullpath", "relativepath", "full_path"],
             ["Kind"] = ["kind", "type", "entrykind"],
             ["SizeBytes"] = ["sizebytes", "size"],
-            ["Modified"] = ["modified", "modifiedutc", "lastmodified", "lastmodifiedutc", "date"],
+            ["Modified"] = ["modified", "modifiedutc", "lastmodified", "lastmodifiedutc", "date", "lastwritetime"],
             ["Description"] = ["description", "comment", "info"],
             ["Disk"] = ["disk", "media", "medianame", "diskname"]
         };
@@ -56,125 +57,93 @@ public sealed class PlainTextListExportPlugin : IFileFormatPluginCapability, IDa
             CanRead: false,
             CanWrite: true);
 
-    public bool PreservesCatalogScope => false;
-
-    public FileFormatDataLossAssessment AssessDataLoss(FileFormatDataLossRequest request) =>
-        new(FileFormatDataLossAssessmentBuilder.AssessEntries(request,
-            FileFormatEntryFieldSupport.Kind | FileFormatEntryFieldSupport.Size));
-
-    public async Task<FileFormatWriteResult> WriteAsync(FileFormatWriteRequest request,
+    public async Task<IReadOnlyList<FileFormatDataLossItem>> AssessDataLossAsync(string fileName,
+        IAsyncEnumerable<CatalogRecord> records,
         CancellationToken cancellationToken = default)
     {
-        try
-        {
-            var export = NormalizeRequest(request.Payload);
-            var encoding = ResolveEncoding(export.EncodingName);
-            var culture = ResolveCulture(export.CultureName);
-            var maxWidth = ValidateColumnWidth(export.MaxColumnWidth, nameof(export.MaxColumnWidth));
-            var sampleLimit = export.MaxWidthSampleRows <= 0
-                ? throw new PlainTextListExportException("MaxWidthSampleRows must be positive.")
-                : export.MaxWidthSampleRows;
-            var columns = export.Columns is { Count: > 0 }
-                ? export.Columns.ToArray()
-                : DefaultColumns.ToArray();
-            ValidateNoControlSeparator(columns);
-            var explicitWidths = NormalizeExplicitWidths(export.ColumnWidths, maxWidth);
-
-            if (request.Target is FileStream fileTarget && !string.IsNullOrWhiteSpace(fileTarget.Name))
-            {
-                var destinationPath = Path.GetFullPath(fileTarget.Name);
-                var directory = Path.GetDirectoryName(destinationPath) ?? Directory.GetCurrentDirectory();
-                var tempPath = Path.Combine(directory, $".{Path.GetFileName(destinationPath)}.{Guid.NewGuid():N}.tmp");
-                try
-                {
-                    using (var output = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
-                    {
-                        await WriteContentAsync(output, export, columns, explicitWidths, maxWidth, sampleLimit,
-                            encoding, culture, request.Progress, cancellationToken);
-                    }
-
-                    try
-                    {
-                        // Atomic sibling replacement when the destination is not locked.
-                        File.Move(tempPath, destinationPath, overwrite: true);
-                    }
-                    catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-                    {
-                        // The host holds the destination open (for example CLI convert streams
-                        // into the file it already created): stream the completed temp file
-                        // through the provided target instead, then clean up.
-                        if (request.Target.CanSeek)
-                        {
-                            request.Target.SetLength(0);
-                            request.Target.Position = 0;
-                        }
-
-                        using var completed = new FileStream(tempPath, FileMode.Open, FileAccess.Read, FileShare.Read);
-                        await completed.CopyToAsync(request.Target, cancellationToken);
-                    }
-                }
-                finally
-                {
-                    try
-                    {
-                        if (File.Exists(tempPath))
-                        {
-                            File.Delete(tempPath);
-                        }
-                    }
-                    catch
-                    {
-                    }
-                }
-
-                await request.Target.FlushAsync(cancellationToken);
-            }
-            else
-            {
-                await WriteContentAsync(request.Target, export, columns, explicitWidths, maxWidth, sampleLimit,
-                    encoding, culture, request.Progress, cancellationToken);
-                await request.Target.FlushAsync(cancellationToken);
-            }
-
-            request.Progress?.Report(100);
-            return new FileFormatWriteResult { Success = true };
-        }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (EncoderFallbackException)
-        {
-            return new FileFormatWriteResult
-            {
-                Success = false,
-                Error = "The selected text encoding cannot represent all export characters. Choose UTF-8 and retry."
-            };
-        }
-        catch (Exception exception)
-        {
-            return new FileFormatWriteResult { Success = false, Error = exception.Message };
-        }
+        var entries = await records.Select(static record => new FileFormatDataLossEntry(record.Id, record.ParentId,
+                record.Name, record.Kind.ToString(), record.Size, record.Status,
+                record.Properties.ToDictionary(static pair => pair.Key, static _ => (string?)null)))
+            .ToArrayAsync(cancellationToken);
+        var request = new FileFormatDataLossRequest(SupportedFormat.FormatId, fileName, entries, [], "en");
+        var items = FileFormatDataLossAssessmentBuilder.AssessEntries(request,
+            FileFormatEntryFieldSupport.Kind | FileFormatEntryFieldSupport.Size);
+        return items;
     }
 
-    public Task<FileFormatReadResult> ReadAsync(FileFormatReadRequest request,
+    public Task<long> WriteAsync(string destinationPath, IAsyncEnumerable<CatalogRecord> records,
+        IReadOnlyDictionary<string, object?>? metadata = null, CancellationToken cancellationToken = default) =>
+        WriteAsync(destinationPath, records, new PlainTextListExportOptions(), cancellationToken);
+
+    /// <summary>Writes the record stream using the selected list export settings.</summary>
+    public async Task<long> WriteAsync(string destinationPath, IAsyncEnumerable<CatalogRecord> records,
+        PlainTextListExportOptions export,
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        return Task.FromResult(new FileFormatReadResult
-        { Success = false, Error = "Catalog list text export is write-only." });
+        var encoding = ResolveEncoding(export.EncodingName);
+        var culture = ResolveCulture(export.CultureName);
+        var maxWidth = ValidateColumnWidth(export.MaxColumnWidth, nameof(export.MaxColumnWidth));
+        var sampleLimit = export.MaxWidthSampleRows <= 0
+            ? throw new PlainTextListExportException("MaxWidthSampleRows must be positive.")
+            : export.MaxWidthSampleRows;
+        var columns = export.Columns is { Count: > 0 } ? export.Columns.ToArray() : DefaultColumns.ToArray();
+        ValidateNoControlSeparator(columns);
+        var explicitWidths = NormalizeExplicitWidths(export.ColumnWidths, maxWidth);
+
+        var destination = Path.GetFullPath(destinationPath);
+        var directory = Path.GetDirectoryName(destination)!;
+        var staging = Path.Combine(directory, $".skycd-text-{Guid.NewGuid():N}.tmp");
+        long length;
+        var ownsStaging = false;
+        try
+        {
+            await using (var output = new FileStream(staging, FileMode.CreateNew, FileAccess.Write, FileShare.None,
+                             bufferSize: 4096, useAsync: true))
+            {
+                ownsStaging = true;
+                await WriteContentAsync(output, records, export, columns, explicitWidths, maxWidth, sampleLimit,
+                    encoding, culture, cancellationToken);
+                await output.FlushAsync(cancellationToken);
+                length = output.Length;
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+            File.Move(staging, destination, overwrite: false);
+            ownsStaging = false;
+        }
+        catch (EncoderFallbackException)
+        {
+            throw new PlainTextListExportException(
+                "The selected text encoding cannot represent all export characters. Choose UTF-8 and retry.");
+        }
+        finally
+        {
+            if (ownsStaging)
+            {
+                try
+                {
+                    File.Delete(staging);
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                {
+                }
+            }
+        }
+
+        return length;
     }
 
     private static async Task WriteContentAsync(
         Stream target,
-        PlainTextListExportRequest export,
+        IAsyncEnumerable<CatalogRecord> records,
+        PlainTextListExportOptions export,
         string[] columns,
         Dictionary<string, int> explicitWidths,
         int maxWidth,
         int sampleLimit,
         Encoding encoding,
         CultureInfo? culture,
-        IProgress<int>? progress,
         CancellationToken cancellationToken)
     {
         var formatter = new FieldFormatter(culture);
@@ -185,43 +154,22 @@ public sealed class PlainTextListExportPlugin : IFileFormatPluginCapability, IDa
 
         if (export.Layout == PlainTextListLayout.TabDelimited)
         {
-            await WriteTabDelimitedAsync(writer, export, columns, formatter, progress, cancellationToken);
+            await WriteTabDelimitedAsync(writer, records, export, columns, formatter, cancellationToken);
             await writer.FlushAsync(cancellationToken);
             return;
         }
 
         var measured = new int[columns.Length];
-        var list = export.Rows as IReadOnlyList<Dictionary<string, object?>>;
-        using var enumerator = list is null ? export.Rows.GetEnumerator() : null;
-        IEnumerable<Dictionary<string, object?>> rows;
-        if (enumerator is null)
+        var sample = new List<CatalogRecord>();
+        await using var enumerator = records.GetAsyncEnumerator(cancellationToken);
+        while (sample.Count < sampleLimit && await enumerator.MoveNextAsync())
         {
-            foreach (var row in export.Rows)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                MeasureRow(measured, columns, formatter, explicitWidths, row);
-            }
-
-            rows = export.Rows;
+            cancellationToken.ThrowIfCancellationRequested();
+            var record = enumerator.Current;
+            sample.Add(record);
+            MeasureRow(measured, columns, formatter, explicitWidths, record);
         }
-        else
-        {
-            var sample = new List<Dictionary<string, object?>>();
-            while (sample.Count < sampleLimit)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                if (!enumerator.MoveNext())
-                {
-                    break;
-                }
 
-                var row = enumerator.Current;
-                sample.Add(new Dictionary<string, object?>(row, row.Comparer));
-                MeasureRow(measured, columns, formatter, explicitWidths, row);
-            }
-
-            rows = sample.Count == sampleLimit ? sample.Concat(ReadRemainingRows(enumerator)) : sample;
-        }
         var widths = new int[columns.Length];
         for (var i = 0; i < columns.Length; i++)
         {
@@ -236,16 +184,31 @@ public sealed class PlainTextListExportPlugin : IFileFormatPluginCapability, IDa
             await writer.WriteLineAsync(JoinFixed(widths.Select(width => new string('-', Math.Max(1, width)))));
         }
 
-        await WriteFixedRowsAsync(writer, export, rows, columns, formatter, widths, progress, cancellationToken);
+        string? group = null;
+        foreach (var record in sample)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            group = await WriteFixedRowAsync(writer, record, columns, formatter, widths, export, group);
+        }
+
+        if (sample.Count == sampleLimit)
+        {
+            while (await enumerator.MoveNextAsync())
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                group = await WriteFixedRowAsync(writer, enumerator.Current, columns, formatter, widths, export, group);
+            }
+        }
+
         await writer.FlushAsync(cancellationToken);
     }
 
     private static async Task WriteTabDelimitedAsync(
         StreamWriter writer,
-        PlainTextListExportRequest export,
+        IAsyncEnumerable<CatalogRecord> records,
+        PlainTextListExportOptions export,
         string[] columns,
         FieldFormatter formatter,
-        IProgress<int>? progress,
         CancellationToken cancellationToken)
     {
         if (export.IncludeHeader)
@@ -253,102 +216,43 @@ public sealed class PlainTextListExportPlugin : IFileFormatPluginCapability, IDa
             await writer.WriteLineAsync(string.Join('\t', columns));
         }
 
-        var written = 0;
         string? group = null;
-        var total = export.Rows is ICollection<Dictionary<string, object?>> sized ? sized.Count : (int?)null;
-        foreach (var row in export.Rows)
+        await foreach (var record in records.WithCancellation(cancellationToken))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (export.GroupBy is not null)
-            {
-                var key = ResolveValue(row, export.GroupBy) is { } raw
-                    ? formatter.FormatPlain(raw, export.GroupBy) ?? string.Empty
-                    : string.Empty;
-                if (group is not null && !string.Equals(group, key, StringComparison.Ordinal))
-                {
-                    await writer.WriteLineAsync(string.Empty);
-                }
-
-                group = key;
-            }
-
+            group = await WriteGroupSeparatorAsync(writer, record, export.GroupBy, formatter, group);
             await writer.WriteLineAsync(string.Join('\t',
-                columns.Select(column => formatter.FormatPlain(ResolveValue(row, column), column) ?? string.Empty)));
-            written++;
-            if (written % 64 == 0 || (total.HasValue && written == total.Value))
-            {
-                progress?.Report(total.HasValue && total.Value > 0
-                    ? Math.Clamp(written * 100 / total.Value, 0, 100)
-                    : Math.Min(99, written / 64));
-            }
+                columns.Select(column => formatter.FormatPlain(ResolveValue(record, column), column) ?? string.Empty)));
         }
     }
 
-    private static async Task WriteFixedRowsAsync(
-        StreamWriter writer,
-        PlainTextListExportRequest export,
-        IEnumerable<Dictionary<string, object?>> rows,
-        string[] columns,
-        FieldFormatter formatter,
-        int[] widths,
-        IProgress<int>? progress,
-        CancellationToken cancellationToken)
+    private static async Task<string?> WriteGroupSeparatorAsync(StreamWriter writer, CatalogRecord record,
+        string? groupBy, FieldFormatter formatter, string? group)
     {
-        var written = 0;
-        string? group = null;
-        var total = (export.Rows as IReadOnlyList<Dictionary<string, object?>>)?.Count
-                    ?? (export.Rows as ICollection<Dictionary<string, object?>>)?.Count;
-
-        foreach (var row in rows)
+        if (groupBy is null)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            group = await WriteFixedRowAsync(writer, row, columns, formatter, widths, export, group);
-            written++;
-            ReportProgress(progress, total, written);
+            return group;
         }
 
-    }
-
-    private static IEnumerable<Dictionary<string, object?>> ReadRemainingRows(
-        IEnumerator<Dictionary<string, object?>> enumerator)
-    {
-        while (enumerator.MoveNext())
+        var key = formatter.FormatPlain(ResolveValue(record, groupBy), groupBy) ?? string.Empty;
+        if (group is not null && !string.Equals(group, key, StringComparison.Ordinal))
         {
-            yield return enumerator.Current;
-        }
-    }
-
-    private static void ReportProgress(IProgress<int>? progress, int? total, int written)
-    {
-        if (written % 64 != 0 && (!total.HasValue || written != total.Value))
-        {
-            return;
+            await writer.WriteLineAsync(string.Empty);
         }
 
-        progress?.Report(total.HasValue && total.Value > 0
-            ? Math.Clamp(written * 100 / total.Value, 0, 100)
-            : Math.Min(99, written / 64));
+        return key;
     }
 
     private static async Task<string?> WriteFixedRowAsync(
         StreamWriter writer,
-        Dictionary<string, object?> row,
+        CatalogRecord row,
         string[] columns,
         FieldFormatter formatter,
         int[] widths,
-        PlainTextListExportRequest export,
+        PlainTextListExportOptions export,
         string? group)
     {
-        if (export.GroupBy is not null)
-        {
-            var key = formatter.FormatPlain(ResolveValue(row, export.GroupBy), export.GroupBy) ?? string.Empty;
-            if (group is not null && !string.Equals(group, key, StringComparison.Ordinal))
-            {
-                await writer.WriteLineAsync(string.Empty);
-            }
-
-            group = key;
-        }
+        group = await WriteGroupSeparatorAsync(writer, row, export.GroupBy, formatter, group);
 
         var fields = new string[columns.Length];
         for (var i = 0; i < columns.Length; i++)
@@ -368,7 +272,7 @@ public sealed class PlainTextListExportPlugin : IFileFormatPluginCapability, IDa
         string[] columns,
         FieldFormatter formatter,
         Dictionary<string, int> explicitWidths,
-        Dictionary<string, object?> row)
+        CatalogRecord row)
     {
         for (var i = 0; i < columns.Length; i++)
         {
@@ -382,29 +286,46 @@ public sealed class PlainTextListExportPlugin : IFileFormatPluginCapability, IDa
         }
     }
 
-    private static object? ResolveValue(Dictionary<string, object?> row, string column)
+    private static object? ResolveValue(CatalogRecord record, string column)
     {
-        if (row.TryGetValue(column, out var direct))
+        var normalized = column.ToLowerInvariant();
+        switch (normalized)
         {
-            return direct;
+            case "name":
+                return record.Name;
+            case "path" when record.Path is not null:
+                return record.Path;
+            case "kind":
+                return record.Kind.ToString().ToLowerInvariant();
+            case "type":
+                return record.Kind.ToString();
+            case "size":
+            case "sizebytes":
+                return record.Size;
+            case "id":
+            case "nodeid":
+                return record.Id;
+            case "parentid":
+                return record.ParentId;
+            case "status":
+                return record.Status;
+            case "childrencount":
+                return record.ChildrenCount;
+            case "contentsstate":
+                return record.ContentsState.ToString();
+        }
+
+        var properties = record.Properties;
+        if (TryReadProperty(properties, column, out var value))
+        {
+            return value;
         }
 
         if (ColumnAliases.TryGetValue(column, out var aliases))
         {
-            foreach (var alias in aliases)
+            foreach (var alias in aliases.Where(alias => !alias.Equals(column, StringComparison.OrdinalIgnoreCase)))
             {
-                if (!alias.Equals(column, StringComparison.OrdinalIgnoreCase)
-                    && row.TryGetValue(alias, out var aliased))
-                {
-                    return aliased;
-                }
-            }
-        }
-        else
-        {
-            foreach (var (key, value) in row)
-            {
-                if (key.Equals(column, StringComparison.OrdinalIgnoreCase))
+                if (TryReadProperty(properties, alias, out value))
                 {
                     return value;
                 }
@@ -412,6 +333,34 @@ public sealed class PlainTextListExportPlugin : IFileFormatPluginCapability, IDa
         }
 
         return null;
+    }
+
+    private static bool TryReadProperty(IReadOnlyDictionary<string, object?> properties, string name, out object? value)
+    {
+        if (!properties.TryGetValue(name, out value))
+        {
+            var match = properties.FirstOrDefault(property => property.Key.Equals(name, StringComparison.OrdinalIgnoreCase));
+            if (match.Key is null)
+            {
+                return false;
+            }
+
+            value = match.Value;
+        }
+
+        if (value is JsonElement json)
+        {
+            value = json.ValueKind switch
+            {
+                JsonValueKind.Null or JsonValueKind.Undefined => null,
+                JsonValueKind.String => json.GetString(),
+                JsonValueKind.True => bool.TrueString,
+                JsonValueKind.False => bool.FalseString,
+                _ => json.GetRawText()
+            };
+        }
+
+        return true;
     }
 
     private static string Pad(string text, int width, bool rightAlign)
@@ -459,48 +408,6 @@ public sealed class PlainTextListExportPlugin : IFileFormatPluginCapability, IDa
 
         return value[..end] + "…";
     }
-
-    private static PlainTextListExportRequest NormalizeRequest(object? payload)
-    {
-        if (payload is PlainTextListExportRequest request)
-        {
-            ArgumentNullException.ThrowIfNull(request.Rows);
-            return request;
-        }
-
-        return new PlainTextListExportRequest { Rows = CoerceRows(payload) };
-    }
-
-    private static IEnumerable<Dictionary<string, object?>> CoerceRows(object? payload)
-    {
-        if (payload is IEnumerable<Dictionary<string, object?>> rows)
-        {
-            return rows;
-        }
-
-        if (payload is System.Text.Json.JsonElement { ValueKind: System.Text.Json.JsonValueKind.Array } array)
-        {
-            return array.EnumerateArray().Select(element =>
-                element.ValueKind == System.Text.Json.JsonValueKind.Object
-                    ? element.EnumerateObject().ToDictionary(
-                        property => property.Name,
-                        property => ReadJsonValue(property.Value),
-                        StringComparer.OrdinalIgnoreCase)
-                    : throw new PlainTextListExportException("JSON array items must be objects."));
-        }
-
-        throw new PlainTextListExportException("Payload must be catalog rows or a JSON array of objects.");
-    }
-
-    private static object? ReadJsonValue(System.Text.Json.JsonElement element) => element.ValueKind switch
-    {
-        System.Text.Json.JsonValueKind.Null or System.Text.Json.JsonValueKind.Undefined => null,
-        System.Text.Json.JsonValueKind.String => element.GetString(),
-        System.Text.Json.JsonValueKind.Number => element.GetRawText(),
-        System.Text.Json.JsonValueKind.True => bool.TrueString,
-        System.Text.Json.JsonValueKind.False => bool.FalseString,
-        _ => element.GetRawText()
-    };
 
     private static void ValidateNoControlSeparator(string[] columns)
     {

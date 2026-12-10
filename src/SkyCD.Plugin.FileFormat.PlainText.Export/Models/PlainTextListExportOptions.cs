@@ -3,16 +3,10 @@ using System.Collections.Generic;
 namespace SkyCD.Plugin.FileFormat.PlainText.Export.Models;
 
 /// <summary>
-/// Payload for the plain-text catalog-list export (format id <c>skycd-txt-list</c>).
-/// Carries the visible result/list rows in export order plus the export configuration.
+/// Options for the plain-text catalog-list exporter.
 /// </summary>
-public sealed record PlainTextListExportRequest
+public sealed record PlainTextListExportOptions
 {
-    /// <summary>
-    /// Gets the rows to export in the exact order they must appear in the file.
-    /// </summary>
-    public required IEnumerable<Dictionary<string, object?>> Rows { get; init; }
-
     /// <summary>
     /// Gets the selected columns in deterministic export order. When null, the default
     /// column set (Name, Path, Kind, SizeBytes, Modified, Description, Disk) is used.
@@ -39,8 +33,7 @@ public sealed record PlainTextListExportRequest
     public IReadOnlyDictionary<string, int>? ColumnWidths { get; init; }
 
     /// <summary>
-    /// Gets how many leading rows are measured when the row source cannot be
-    /// re-enumerated. Bounds the memory of the width calculation pass.
+    /// Gets how many leading records are measured from the forward-only source. Bounds the memory of the width calculation pass.
     /// </summary>
     public int MaxWidthSampleRows { get; init; } = 20000;
 
