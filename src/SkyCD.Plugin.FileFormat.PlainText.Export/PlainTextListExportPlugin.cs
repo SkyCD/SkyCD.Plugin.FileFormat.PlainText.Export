@@ -74,7 +74,7 @@ public sealed class PlainTextListExportPlugin : IFileExporter
         var culture = ResolveCulture(export.CultureName);
         var maxWidth = ValidateColumnWidth(export.MaxColumnWidth, nameof(export.MaxColumnWidth));
         var sampleLimit = export.MaxWidthSampleRows <= 0
-            ? throw new PlainTextListExportException("MaxWidthSampleRows must be positive.")
+            ? throw new PlainTextInvalidWidthSampleLimitException()
             : export.MaxWidthSampleRows;
         var columns = export.Columns is { Count: > 0 } ? export.Columns.ToArray() : DefaultColumns.ToArray();
         ValidateNoControlSeparator(columns);
@@ -103,8 +103,7 @@ public sealed class PlainTextListExportPlugin : IFileExporter
         }
         catch (EncoderFallbackException)
         {
-            throw new PlainTextListExportException(
-                "The selected text encoding cannot represent all export characters. Choose UTF-8 and retry.");
+            throw new PlainTextEncodingCannotRepresentContentException();
         }
         finally
         {
@@ -396,7 +395,7 @@ public sealed class PlainTextListExportPlugin : IFileExporter
         {
             if (column.IndexOfAny(['\r', '\n', '\t']) >= 0)
             {
-                throw new PlainTextListExportException($"Column name '{column}' must not contain line breaks or tabs.");
+                throw new PlainTextInvalidColumnNameException(column);
             }
         }
     }
@@ -405,7 +404,7 @@ public sealed class PlainTextListExportPlugin : IFileExporter
     {
         if (value is < 2 or > 10000)
         {
-            throw new PlainTextListExportException($"{name} must be between 2 and 10000 characters.");
+            throw new PlainTextInvalidWidthException(name);
         }
 
         return value;
@@ -424,14 +423,13 @@ public sealed class PlainTextListExportPlugin : IFileExporter
         {
             if (string.IsNullOrWhiteSpace(name))
             {
-                throw new PlainTextListExportException("Explicit column widths require a column name.");
+                throw new PlainTextMissingColumnNameException();
             }
 
             normalized[name] = ValidateColumnWidth(width, $"Width for column '{name}'");
             if (width > maxWidth)
             {
-                throw new PlainTextListExportException(
-                    $"Width for column '{name}' exceeds the maximum column width of {maxWidth}.");
+                throw new PlainTextColumnWidthLimitException(name, maxWidth);
             }
         }
 
@@ -448,7 +446,7 @@ public sealed class PlainTextListExportPlugin : IFileExporter
             "windows-1252" or "cp1252" or "1252" => ResolveCodePage(1252),
             "windows-1250" or "cp1250" or "1250" => ResolveCodePage(1250),
             "windows-1251" or "cp1251" or "1251" => ResolveCodePage(1251),
-            _ => throw new PlainTextListExportException($"Unsupported text encoding '{name}'.")
+            _ => throw new PlainTextUnsupportedEncodingException(name)
         };
     }
 
@@ -460,7 +458,7 @@ public sealed class PlainTextListExportPlugin : IFileExporter
         }
         catch (Exception exception) when (exception is ArgumentException or NotSupportedException)
         {
-            throw new PlainTextListExportException($"Code page {codePage} is not available on this platform.");
+            throw new PlainTextUnavailableCodePageException(codePage);
         }
     }
 
@@ -477,7 +475,7 @@ public sealed class PlainTextListExportPlugin : IFileExporter
         }
         catch (CultureNotFoundException)
         {
-            throw new PlainTextListExportException($"Unknown culture '{name}'.");
+            throw new PlainTextUnknownCultureException(name);
         }
     }
 

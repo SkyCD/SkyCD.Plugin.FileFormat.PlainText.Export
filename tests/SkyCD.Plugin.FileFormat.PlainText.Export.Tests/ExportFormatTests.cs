@@ -126,7 +126,7 @@ public sealed class ExportFormatTests : IDisposable
     {
         var path = Path.Combine(workspace.FullName, "unsupported.txt");
         var record = new CatalogRecord("track", "夏祭り", CatalogRecordKind.File);
-        var exception = await Assert.ThrowsAsync<PlainTextListExportException>(() =>
+        var exception = await Assert.ThrowsAnyAsync<PlainTextListExportException>(() =>
             new PlainTextListExportPlugin().WriteAsync(path, new[] { record }.ToAsyncEnumerable(),
                 new PlainTextListExportOptions { EncodingName = "windows-1252" }));
 
