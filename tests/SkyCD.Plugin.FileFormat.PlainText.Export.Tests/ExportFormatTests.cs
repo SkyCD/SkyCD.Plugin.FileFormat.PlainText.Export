@@ -53,6 +53,34 @@ public sealed class ExportFormatTests : IDisposable
     }
 
     [Fact]
+    public async Task BuiltInColumnsIgnoreAlternateProperties()
+    {
+        var path = Path.Combine(workspace.FullName, "columns.txt");
+        var record = new CatalogRecord("track", "Track.mp3", CatalogRecordKind.File)
+        {
+            Properties = new Dictionary<string, object?>
+            {
+                ["Path"] = "/wrong-path",
+                ["fullpath"] = "/wrong-full-path",
+                ["date"] = "2024-01-05",
+                [KnownPropertyKeys.Comment] = "a comment",
+                ["media"] = "a media name",
+                ["custom_field"] = "custom value"
+            }
+        };
+        var options = new PlainTextListExportOptions
+        {
+            Layout = PlainTextListLayout.TabDelimited,
+            Columns = ["Path", "Modified", "Description", "Disk", "custom_field"],
+            IncludeHeader = false
+        };
+
+        await new PlainTextListExportPlugin().WriteAsync(path, new[] { record }.ToAsyncEnumerable(), options);
+
+        Assert.Equal("\t\t\t\tcustom value\r\n", await File.ReadAllTextAsync(path));
+    }
+
+    [Fact]
     public async Task FixedWidthMeasuresOnePrefixAndContinuesInInputOrder()
     {
         var path = Path.Combine(workspace.FullName, "export.txt");
@@ -138,6 +166,6 @@ public sealed class ExportFormatTests : IDisposable
     private static CatalogRecord GroupedRecord(string name, string disk) =>
         new(name, name, CatalogRecordKind.File)
         {
-            Properties = new Dictionary<string, object?> { ["Disk"] = disk }
+            Properties = new Dictionary<string, object?> { [KnownPropertyKeys.VolumeLabel] = disk }
         };
 }
