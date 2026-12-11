@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -37,7 +38,7 @@ public sealed class ExportFormatTests : IDisposable
         {
             Path = @"C:\Music\Track.mp3",
             Size = 12345,
-            Properties = new Dictionary<string, object?> { ["LastWriteTime"] = "2024-07-14T09:30:45Z" }
+            Properties = new Dictionary<string, object?> { [KnownPropertyKeys.LastWriteTime] = "2024-07-14T09:30:45Z" }
         };
 
         IFileExporter plugin = new PlainTextListExportPlugin();
@@ -49,6 +50,34 @@ public sealed class ExportFormatTests : IDisposable
         var text = await reader.ReadToEndAsync();
         Assert.Contains("2024-07-14T09:30:45", text);
         Assert.Contains(@"C:\Music\Track.mp3", text);
+    }
+
+    [Fact]
+    public async Task BuiltInColumnsIgnoreAlternateProperties()
+    {
+        var path = Path.Combine(workspace.FullName, "columns.txt");
+        var record = new CatalogRecord("track", "Track.mp3", CatalogRecordKind.File)
+        {
+            Properties = new Dictionary<string, object?>
+            {
+                ["Path"] = "/wrong-path",
+                ["fullpath"] = "/wrong-full-path",
+                ["date"] = "2024-01-05",
+                [KnownPropertyKeys.Comment] = "a comment",
+                ["media"] = "a media name",
+                ["custom_field"] = "custom value"
+            }
+        };
+        var options = new PlainTextListExportOptions
+        {
+            Layout = PlainTextListLayout.TabDelimited,
+            Columns = ["Path", "Modified", "Description", "Disk", "custom_field"],
+            IncludeHeader = false
+        };
+
+        await new PlainTextListExportPlugin().WriteAsync(path, new[] { record }.ToAsyncEnumerable(), options);
+
+        Assert.Equal("\t\t\t\tcustom value\r\n", await File.ReadAllTextAsync(path));
     }
 
     [Fact]
@@ -137,6 +166,6 @@ public sealed class ExportFormatTests : IDisposable
     private static CatalogRecord GroupedRecord(string name, string disk) =>
         new(name, name, CatalogRecordKind.File)
         {
-            Properties = new Dictionary<string, object?> { ["Disk"] = disk }
+            Properties = new Dictionary<string, object?> { [KnownPropertyKeys.VolumeLabel] = disk }
         };
 }
