@@ -22,7 +22,7 @@ public sealed class ExportFormatTests : IDisposable
     [Fact]
     public void ExposesOnlyTheExporterRole()
     {
-        var plugin = new PlainTextListExportPlugin();
+        var plugin = new PlainTextListExportPlugin(new RecordingTranslationRegistry());
         Assert.IsAssignableFrom<IFileExporter>(plugin);
         Assert.IsNotAssignableFrom<IFileReader>(plugin);
         Assert.Equal("skycd-txt-list", plugin.SupportedFormat.FormatId);
@@ -41,7 +41,7 @@ public sealed class ExportFormatTests : IDisposable
             Properties = new Dictionary<string, object?> { [KnownPropertyKeys.LastWriteTime] = "2024-07-14T09:30:45Z" }
         };
 
-        IFileExporter plugin = new PlainTextListExportPlugin();
+        IFileExporter plugin = new PlainTextListExportPlugin(new RecordingTranslationRegistry());
         var length = await plugin.WriteAsync(path, new[] { entry }.ToAsyncEnumerable());
 
         await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None);
@@ -75,7 +75,7 @@ public sealed class ExportFormatTests : IDisposable
             IncludeHeader = false
         };
 
-        await new PlainTextListExportPlugin().WriteAsync(path, new[] { record }.ToAsyncEnumerable(), options);
+        await new PlainTextListExportPlugin(new RecordingTranslationRegistry()).WriteAsync(path, new[] { record }.ToAsyncEnumerable(), options);
 
         Assert.Equal("\t\t\t\tcustom value\r\n", await File.ReadAllTextAsync(path));
     }
@@ -93,7 +93,7 @@ public sealed class ExportFormatTests : IDisposable
             yield return GroupedRecord("extra long", "second");
         }
 
-        await new PlainTextListExportPlugin().WriteAsync(path, Records(), new PlainTextListExportOptions
+        await new PlainTextListExportPlugin(new RecordingTranslationRegistry()).WriteAsync(path, Records(), new PlainTextListExportOptions
         {
             Columns = ["Name"],
             IncludeHeader = false,
@@ -110,7 +110,7 @@ public sealed class ExportFormatTests : IDisposable
     {
         var path = Path.Combine(workspace.FullName, "tab.txt");
         var record = new CatalogRecord("track", "name\nline\tend", CatalogRecordKind.File) { Size = 12345 };
-        await new PlainTextListExportPlugin().WriteAsync(path, new[] { record }.ToAsyncEnumerable(),
+        await new PlainTextListExportPlugin(new RecordingTranslationRegistry()).WriteAsync(path, new[] { record }.ToAsyncEnumerable(),
             new PlainTextListExportOptions
             {
                 Layout = PlainTextListLayout.TabDelimited,
@@ -127,7 +127,7 @@ public sealed class ExportFormatTests : IDisposable
         var path = Path.Combine(workspace.FullName, "unsupported.txt");
         var record = new CatalogRecord("track", "夏祭り", CatalogRecordKind.File);
         var exception = await Assert.ThrowsAnyAsync<PlainTextListExportException>(() =>
-            new PlainTextListExportPlugin().WriteAsync(path, new[] { record }.ToAsyncEnumerable(),
+            new PlainTextListExportPlugin(new RecordingTranslationRegistry()).WriteAsync(path, new[] { record }.ToAsyncEnumerable(),
                 new PlainTextListExportOptions { EncodingName = "windows-1252" }));
 
         Assert.Contains("UTF-8", exception.Message, StringComparison.Ordinal);
@@ -139,7 +139,7 @@ public sealed class ExportFormatTests : IDisposable
     {
         var path = Path.Combine(workspace.FullName, "existing.txt");
         await File.WriteAllTextAsync(path, "existing");
-        await Assert.ThrowsAsync<IOException>(() => new PlainTextListExportPlugin().WriteAsync(
+        await Assert.ThrowsAsync<IOException>(() => new PlainTextListExportPlugin(new RecordingTranslationRegistry()).WriteAsync(
             path, AsyncEnumerable.Empty<CatalogRecord>()));
 
         Assert.Equal("existing", await File.ReadAllTextAsync(path));
@@ -159,7 +159,7 @@ public sealed class ExportFormatTests : IDisposable
         }
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            new PlainTextListExportPlugin().WriteAsync(path, Records(), cancellationToken: cancellation.Token));
+            new PlainTextListExportPlugin(new RecordingTranslationRegistry()).WriteAsync(path, Records(), cancellationToken: cancellation.Token));
         Assert.Empty(workspace.EnumerateFiles());
     }
 

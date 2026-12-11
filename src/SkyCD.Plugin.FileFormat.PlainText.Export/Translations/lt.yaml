@@ -1,0 +1,16 @@
+exceptions:
+  sky_cd:
+    plugin:
+      file_format:
+        plain_text:
+          export:
+            exceptions:
+              plain_text_column_width_limit_exception: "Stulpelio plotis viršija nustatytą didžiausią plotį."
+              plain_text_encoding_cannot_represent_content_exception: "Pasirinkta koduotė negali atvaizduoti visų simbolių. Pasirinkite UTF-8 ir bandykite dar kartą."
+              plain_text_invalid_column_name_exception: "Stulpelių pavadinimuose negali būti eilučių lūžių ar tabuliacijos simbolių."
+              plain_text_invalid_width_exception: "Įveskite plotį nuo 2 iki 10 000 simbolių."
+              plain_text_invalid_width_sample_limit_exception: "Stulpelių pločiui apskaičiuoti naudokite bent vieną eilutę."
+              plain_text_missing_column_name_exception: "Įveskite stulpelio, kurio plotį norite nustatyti, pavadinimą."
+              plain_text_unavailable_code_page_exception: "Pasirinktas kodų puslapis šioje platformoje nepasiekiamas."
+              plain_text_unknown_culture_exception: "Eksportuojamoms reikšmėms formatuoti pasirinkite palaikomą kalbą arba lokalę."
+              plain_text_unsupported_encoding_exception: "Pasirinkite palaikomą eksportuojamo teksto koduotę."

@@ -1,0 +1,16 @@
+exceptions:
+  sky_cd:
+    plugin:
+      file_format:
+        plain_text:
+          export:
+            exceptions:
+              plain_text_column_width_limit_exception: "A column width exceeds the configured maximum."
+              plain_text_encoding_cannot_represent_content_exception: "The selected encoding cannot represent all characters. Choose UTF-8 and retry."
+              plain_text_invalid_column_name_exception: "Column names cannot contain line breaks or tabs."
+              plain_text_invalid_width_exception: "Enter a width between 2 and 10,000 characters."
+              plain_text_invalid_width_sample_limit_exception: "Use at least one sample row to calculate column widths."
+              plain_text_missing_column_name_exception: "Enter the name of the column whose width you want to set."
+              plain_text_unavailable_code_page_exception: "The selected code page is unavailable on this platform."
+              plain_text_unknown_culture_exception: "Choose a supported language or locale for formatting exported values."
+              plain_text_unsupported_encoding_exception: "Choose a supported encoding for the exported text."
