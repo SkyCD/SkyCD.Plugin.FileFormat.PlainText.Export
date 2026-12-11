@@ -35,10 +35,6 @@ namespace SkyCD.Plugin.FileFormat.PlainText.Export;
 /// </remarks>
 public sealed class PlainTextListExportPlugin : IFileExporter
 {
-    public PlainTextListExportPlugin()
-    {
-    }
-
     public PlainTextListExportPlugin(ITranslationRegistry registry)
     {
         ArgumentNullException.ThrowIfNull(registry);
