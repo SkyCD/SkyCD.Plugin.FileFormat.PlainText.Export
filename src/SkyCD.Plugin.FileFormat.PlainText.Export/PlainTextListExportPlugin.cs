@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using SkyCD.Plugin.ExportFormatting;
 using SkyCD.Plugin.FileFormat.PlainText.Export.Exceptions;
 using SkyCD.Plugin.FileFormat.PlainText.Export.Models;
