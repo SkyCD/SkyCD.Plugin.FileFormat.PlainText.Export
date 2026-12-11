@@ -14,6 +14,7 @@
         <Description>Exports the current list or result set as aligned fixed-width or tab-delimited text.</Description>
     </PropertyGroup>
     <ItemGroup>
+        <EmbeddedResource Include="Translations/*.yaml" />
         <AssemblyMetadata Include="AuthorUrl" Value="https://sourceforge.net/projects/skycd/"/>
     </ItemGroup>
     <PropertyGroup>

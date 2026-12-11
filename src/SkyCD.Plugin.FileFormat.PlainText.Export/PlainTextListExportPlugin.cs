@@ -4,6 +4,7 @@ using SkyCD.Plugin.FileFormat.PlainText.Export.Exceptions;
 using SkyCD.Plugin.FileFormat.PlainText.Export.Models;
 using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.SDK.Capabilities.FileFormats;
+using SkyCD.SDK.Localization;
 using SkyCD.Text.Encodings;
 using System.Collections.Generic;
 using System.Globalization;
@@ -34,6 +35,17 @@ namespace SkyCD.Plugin.FileFormat.PlainText.Export;
 /// </remarks>
 public sealed class PlainTextListExportPlugin : IFileExporter
 {
+    public PlainTextListExportPlugin()
+    {
+    }
+
+    public PlainTextListExportPlugin(ITranslationRegistry registry)
+    {
+        ArgumentNullException.ThrowIfNull(registry);
+        registry.RegisterCatalog(new EmbeddedTranslationCatalog(typeof(PlainTextListExportPlugin).Assembly,
+            "SkyCD.Plugin.FileFormat.PlainText.Export.Translations."));
+    }
+
     public static readonly IReadOnlyList<string> DefaultColumns =
         ["Name", "Path", "Kind", "SizeBytes", "Modified", "Description", "Disk"];
 
