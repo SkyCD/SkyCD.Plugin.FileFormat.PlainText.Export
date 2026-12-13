@@ -21,7 +21,7 @@
         "type": "Direct",
         "requested": "[1.1.0, 1.1.0]",
         "resolved": "1.1.0",
-        "contentHash": "1fcmWXA+VwQwhVcB06ANz0aQ4tbi/OThPnWJlePvOkIxYUQfy4O05a/60ynQi9PkQ4EWg+w1dRfiCFv6n169VA==",
+        "contentHash": "ymjHIXqjSvKYURCd/w58Ny8OEkLoVL6g6w017J/ENK6PBgM315shjPaezuVbOmslOm5wxaawfKbq2s9ODgts/w==",
         "dependencies": {
           "Humanizer.Core": "3.0.10"
         }
