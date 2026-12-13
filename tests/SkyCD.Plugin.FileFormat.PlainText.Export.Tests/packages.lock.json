@@ -29,6 +29,11 @@
         "resolved": "4.0.1",
         "contentHash": "8CoAaZkniVekR1ycJyxn+hOz+6ZQCDPcoIsIs6ujd4WyFcBMlxGNU15Qb8Uxd4iO4UmOuETb0M6vzBbwX/mfLA=="
       },
+      "Humanizer.Core": {
+        "type": "Transitive",
+        "resolved": "3.0.10",
+        "contentHash": "yZIhtw8sYuvsONzQbZxWpR60tMWYHXoo0DL6nyOqSFiU5POjBTSEyWFpTQtJEZuy+oqiYTXKXY/Mjx7KnqIQFw=="
+      },
       "Microsoft.CodeCoverage": {
         "type": "Transitive",
         "resolved": "18.11.0",
@@ -58,6 +63,14 @@
         "contentHash": "TtWyKrU4egKeW3oU8JXgNhYLQCEuBBlHsHuaeAYkFrK/tn7anqPHjx8jMNCRvanqj1JGeWQVq6neScjIibs5Jw==",
         "dependencies": {
           "UTF.Unknown": "2.8.0"
+        }
+      },
+      "SkyCD.Text.Formatting": {
+        "type": "Transitive",
+        "resolved": "1.1.0",
+        "contentHash": "1fcmWXA+VwQwhVcB06ANz0aQ4tbi/OThPnWJlePvOkIxYUQfy4O05a/60ynQi9PkQ4EWg+w1dRfiCFv6n169VA==",
+        "dependencies": {
+          "Humanizer.Core": "3.0.10"
         }
       },
       "UTF.Unknown": {
@@ -115,6 +128,7 @@
         "dependencies": {
           "SkyCD.SDK": "[3.0.0-alpha.67, 3.0.0-alpha.67]",
           "SkyCD.Text.Encodings": "[1.0.0, )",
+          "SkyCD.Text.Formatting": "[1.1.0, 1.1.0]",
           "Wcwidth": "[4.0.1, )"
         }
       }

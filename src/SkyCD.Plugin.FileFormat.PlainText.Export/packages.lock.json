@@ -17,11 +17,25 @@
           "UTF.Unknown": "2.8.0"
         }
       },
+      "SkyCD.Text.Formatting": {
+        "type": "Direct",
+        "requested": "[1.1.0, 1.1.0]",
+        "resolved": "1.1.0",
+        "contentHash": "1fcmWXA+VwQwhVcB06ANz0aQ4tbi/OThPnWJlePvOkIxYUQfy4O05a/60ynQi9PkQ4EWg+w1dRfiCFv6n169VA==",
+        "dependencies": {
+          "Humanizer.Core": "3.0.10"
+        }
+      },
       "Wcwidth": {
         "type": "Direct",
         "requested": "[4.0.1, )",
         "resolved": "4.0.1",
         "contentHash": "PMU8u3pGf9nUkee39KMrB8qqId7u7kyGWaZpOh9E4Mal3xChq+relS/hHQOicGAswyzi7F5DjXjac0mTnRBX8Q=="
+      },
+      "Humanizer.Core": {
+        "type": "Transitive",
+        "resolved": "3.0.10",
+        "contentHash": "yZIhtw8sYuvsONzQbZxWpR60tMWYHXoo0DL6nyOqSFiU5POjBTSEyWFpTQtJEZuy+oqiYTXKXY/Mjx7KnqIQFw=="
       },
       "UTF.Unknown": {
         "type": "Transitive",

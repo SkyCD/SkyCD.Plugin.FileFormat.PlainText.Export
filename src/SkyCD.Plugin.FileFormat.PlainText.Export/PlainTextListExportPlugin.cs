@@ -1,5 +1,4 @@
 using SkyCD.SDK.Properties;
-using SkyCD.Plugin.ExportFormatting;
 using SkyCD.Plugin.FileFormat.PlainText.Export.Exceptions;
 using SkyCD.Plugin.FileFormat.PlainText.Export.Models;
 using SkyCD.SDK.Capabilities.Catalog;
@@ -16,6 +15,7 @@ using System.Threading.Tasks;
 using System.Threading;
 using System;
 using Wcwidth;
+using SkyCD.Text.Formatting;
 
 namespace SkyCD.Plugin.FileFormat.PlainText.Export;
 
@@ -35,6 +35,13 @@ namespace SkyCD.Plugin.FileFormat.PlainText.Export;
 /// </remarks>
 public sealed class PlainTextListExportPlugin : IFileExporter
 {
+    private static readonly string[] TimestampFormats =
+    [
+        "o", "yyyy-MM-ddTHH:mm:ss.FFFFFFFK", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd",
+        "yyyy/MM/dd HH:mm:ss", "yyyy/MM/dd", "MM/dd/yyyy HH:mm:ss", "MM/dd/yyyy",
+        "dd.MM.yyyy HH:mm:ss", "dd.MM.yyyy"
+    ];
+
     public PlainTextListExportPlugin(ITranslationRegistry registry)
     {
         ArgumentNullException.ThrowIfNull(registry);
@@ -487,6 +494,28 @@ public sealed class PlainTextListExportPlugin : IFileExporter
         }
     }
 
+    /// <summary>
+    /// Replaces carriage returns, line feeds and tabs with single spaces, keeping every
+    /// other character so single-line layouts such as plain text cannot be broken apart.
+    /// </summary>
+    /// <param name="text">The text to normalize.</param>
+    /// <returns>The normalized text.</returns>
+    private static string NormalizeControls(string text)
+    {
+        if (text.IndexOfAny(['\r', '\n', '\t']) < 0)
+        {
+            return text;
+        }
+
+        var builder = new StringBuilder(text.Length);
+        foreach (var character in text)
+        {
+            builder.Append(character is '\r' or '\n' or '\t' ? ' ' : character);
+        }
+
+        return builder.ToString();
+    }
+
     private sealed class FieldFormatter(CultureInfo? culture)
     {
         public string? FormatPlain(object? value, string column)
@@ -497,11 +526,11 @@ public sealed class PlainTextListExportPlugin : IFileExporter
             }
 
             var text = column.Equals("SizeBytes", StringComparison.OrdinalIgnoreCase)
-                ? ExportValueFormatting.FormatSize(value, culture)
+                ? ExportValueFormatting.FormatNumber(value, culture)
                 : column.Equals("Modified", StringComparison.OrdinalIgnoreCase)
-                    ? ExportValueFormatting.FormatTimestamp(value, culture)
-                    : ExportValueFormatting.ToDisplayText(value);
-            return text is null ? null : ExportValueFormatting.NormalizeControls(text);
+                    ? ExportValueFormatting.FormatTimestamp(value, culture, TimestampFormats)
+                    : ExportValueFormatting.ToInvariantText(value);
+            return text is null ? null : NormalizeControls(text);
         }
     }
 }
