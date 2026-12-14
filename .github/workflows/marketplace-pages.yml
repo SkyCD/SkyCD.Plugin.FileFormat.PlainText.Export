@@ -24,4 +24,6 @@ jobs:
     uses: SkyCD/marketplace-feed-action/.github/workflows/publish.yml@main
     with:
       publish: true
+      min-host-version: '3.0.2'
+      min-host-version-since: '0.1.4'
       display-name: 'Plain Text List Export'
