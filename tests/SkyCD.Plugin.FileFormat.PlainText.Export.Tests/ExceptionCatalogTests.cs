@@ -13,7 +13,7 @@ public sealed class ExceptionCatalogTests
     public void ListExporterRegistersTranslationsForEveryValidationError(string culture)
     {
         Assert.Single(typeof(PlainTextListExportPlugin).GetConstructors());
-        var registry = new RecordingTranslationRegistry();
+        var registry = new RecordingTranslationService();
         _ = new PlainTextListExportPlugin(registry);
 
         var catalog = Assert.IsType<EmbeddedTranslationCatalog>(registry.Catalog);
