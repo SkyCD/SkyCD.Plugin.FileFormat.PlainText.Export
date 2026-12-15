@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using SkyCD.SDK.Properties;
 using SkyCD.Plugin.FileFormat.PlainText.Export.Exceptions;
 using SkyCD.Plugin.FileFormat.PlainText.Export.Models;
@@ -42,7 +43,7 @@ public sealed class PlainTextListExportPlugin : IFileExporter
         "dd.MM.yyyy HH:mm:ss", "dd.MM.yyyy"
     ];
 
-    public PlainTextListExportPlugin(ITranslationRegistry registry)
+    public PlainTextListExportPlugin(ITranslationService registry)
     {
         ArgumentNullException.ThrowIfNull(registry);
         registry.RegisterCatalog(new EmbeddedTranslationCatalog(typeof(PlainTextListExportPlugin).Assembly,
