@@ -97,5 +97,3 @@ var options = new PlainTextListExportOptions
   dotnet build src/SkyCD.Plugin.FileFormat.PlainText.Export/SkyCD.Plugin.FileFormat.PlainText.Export.csproj -c Release
   dotnet test tests/SkyCD.Plugin.FileFormat.PlainText.Export.Tests/SkyCD.Plugin.FileFormat.PlainText.Export.Tests.csproj -c Release
   ```
-
-The plugin is licensed under the MIT license; see [LICENSE](LICENSE).
