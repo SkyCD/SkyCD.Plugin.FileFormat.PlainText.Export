@@ -1,3 +1,4 @@
+using SkyCD.Testing;
 using SkyCD.SDK.Properties;
 using System;
 using System.Collections.Generic;
@@ -42,7 +43,7 @@ public sealed class ExportFormatTests : IDisposable
         };
 
         IFileExporter plugin = new PlainTextListExportPlugin(new RecordingTranslationService());
-        var length = await plugin.WriteAsync(path, new[] { entry }.ToAsyncEnumerable());
+        var length = await plugin.WriteAsync(path, new InMemoryCatalogRepository(new[] { entry }));
 
         await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None);
         Assert.Equal(stream.Length, length);
@@ -75,7 +76,7 @@ public sealed class ExportFormatTests : IDisposable
             IncludeHeader = false
         };
 
-        await new PlainTextListExportPlugin(new RecordingTranslationService()).WriteAsync(path, new[] { record }.ToAsyncEnumerable(), options);
+        await new PlainTextListExportPlugin(new RecordingTranslationService()).WriteAsync(path, new InMemoryCatalogRepository(new[] { record }), options);
 
         Assert.Equal("\t\t\t\tcustom value\r\n", await File.ReadAllTextAsync(path));
     }
@@ -93,7 +94,7 @@ public sealed class ExportFormatTests : IDisposable
             yield return GroupedRecord("extra long", "second");
         }
 
-        await new PlainTextListExportPlugin(new RecordingTranslationService()).WriteAsync(path, Records(), new PlainTextListExportOptions
+        await new PlainTextListExportPlugin(new RecordingTranslationService()).WriteAsync(path, new StreamingCatalogRepository(Records()), new PlainTextListExportOptions
         {
             Columns = ["Name"],
             IncludeHeader = false,
@@ -110,7 +111,7 @@ public sealed class ExportFormatTests : IDisposable
     {
         var path = Path.Combine(workspace.FullName, "tab.txt");
         var record = new CatalogRecord("track", "name\nline\tend", CatalogRecordKind.File) { Size = 12345 };
-        await new PlainTextListExportPlugin(new RecordingTranslationService()).WriteAsync(path, new[] { record }.ToAsyncEnumerable(),
+        await new PlainTextListExportPlugin(new RecordingTranslationService()).WriteAsync(path, new InMemoryCatalogRepository(new[] { record }),
             new PlainTextListExportOptions
             {
                 Layout = PlainTextListLayout.TabDelimited,
@@ -127,7 +128,7 @@ public sealed class ExportFormatTests : IDisposable
         var path = Path.Combine(workspace.FullName, "unsupported.txt");
         var record = new CatalogRecord("track", "夏祭り", CatalogRecordKind.File);
         var exception = await Assert.ThrowsAnyAsync<PlainTextListExportException>(() =>
-            new PlainTextListExportPlugin(new RecordingTranslationService()).WriteAsync(path, new[] { record }.ToAsyncEnumerable(),
+            new PlainTextListExportPlugin(new RecordingTranslationService()).WriteAsync(path, new InMemoryCatalogRepository(new[] { record }),
                 new PlainTextListExportOptions { EncodingName = "windows-1252" }));
 
         Assert.Contains("UTF-8", exception.Message, StringComparison.Ordinal);
@@ -140,7 +141,7 @@ public sealed class ExportFormatTests : IDisposable
         var path = Path.Combine(workspace.FullName, "existing.txt");
         await File.WriteAllTextAsync(path, "existing");
         await Assert.ThrowsAsync<IOException>(() => new PlainTextListExportPlugin(new RecordingTranslationService()).WriteAsync(
-            path, AsyncEnumerable.Empty<CatalogRecord>()));
+            path, new InMemoryCatalogRepository()));
 
         Assert.Equal("existing", await File.ReadAllTextAsync(path));
         Assert.Single(workspace.EnumerateFiles());
@@ -159,7 +160,7 @@ public sealed class ExportFormatTests : IDisposable
         }
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            new PlainTextListExportPlugin(new RecordingTranslationService()).WriteAsync(path, Records(), cancellationToken: cancellation.Token));
+            new PlainTextListExportPlugin(new RecordingTranslationService()).WriteAsync(path, new StreamingCatalogRepository(Records()), cancellationToken: cancellation.Token));
         Assert.Empty(workspace.EnumerateFiles());
     }
 
