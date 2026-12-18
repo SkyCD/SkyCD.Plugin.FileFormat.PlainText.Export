@@ -39,7 +39,7 @@ public sealed class ExportFormatTests : IDisposable
         {
             Path = @"C:\Music\Track.mp3",
             Size = 12345,
-            Properties = new Dictionary<string, object?> { [KnownPropertyKeys.LastWriteTime] = "2024-07-14T09:30:45Z" }
+            Properties = new SkyCD.SDK.Properties.PropertiesCollection { [KnownPropertyKeys.LastWriteTime] = "2024-07-14T09:30:45Z" }
         };
 
         IFileExporter plugin = new PlainTextListExportPlugin(new RecordingTranslationService());
@@ -59,7 +59,7 @@ public sealed class ExportFormatTests : IDisposable
         var path = Path.Combine(workspace.FullName, "columns.txt");
         var record = new CatalogRecord("track", "Track.mp3", CatalogRecordKind.File)
         {
-            Properties = new Dictionary<string, object?>
+            Properties = new SkyCD.SDK.Properties.PropertiesCollection
             {
                 ["Path"] = "/wrong-path",
                 ["fullpath"] = "/wrong-full-path",
@@ -167,6 +167,6 @@ public sealed class ExportFormatTests : IDisposable
     private static CatalogRecord GroupedRecord(string name, string disk) =>
         new(name, name, CatalogRecordKind.File)
         {
-            Properties = new Dictionary<string, object?> { [KnownPropertyKeys.VolumeLabel] = disk }
+            Properties = new SkyCD.SDK.Properties.PropertiesCollection { [KnownPropertyKeys.VolumeLabel] = disk }
         };
 }
