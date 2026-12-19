@@ -1,4 +1,5 @@
 using SkyCD.Testing;
+using SkyCD.SDK.Models;
 using SkyCD.SDK.Properties;
 using System;
 using System.Collections.Generic;
@@ -35,7 +36,7 @@ public sealed class ExportFormatTests : IDisposable
     public async Task WritesProvidedModificationTimeAndClosesOutput()
     {
         var path = Path.Combine(workspace.FullName, "export.txt");
-        var entry = new CatalogRecord("track", "Track.mp3", CatalogRecordKind.File)
+        var entry = new CatalogItem("track", "Track.mp3", CatalogItemKind.File)
         {
             Path = @"C:\Music\Track.mp3",
             Size = 12345,
@@ -57,7 +58,7 @@ public sealed class ExportFormatTests : IDisposable
     public async Task BuiltInColumnsIgnoreAlternateProperties()
     {
         var path = Path.Combine(workspace.FullName, "columns.txt");
-        var record = new CatalogRecord("track", "Track.mp3", CatalogRecordKind.File)
+        var record = new CatalogItem("track", "Track.mp3", CatalogItemKind.File)
         {
             Properties = new SkyCD.SDK.Properties.PropertiesCollection
             {
@@ -86,7 +87,7 @@ public sealed class ExportFormatTests : IDisposable
     {
         var path = Path.Combine(workspace.FullName, "export.txt");
         var enumerations = 0;
-        async IAsyncEnumerable<CatalogRecord> Records()
+        async IAsyncEnumerable<CatalogItem> Records()
         {
             Assert.Equal(1, ++enumerations);
             yield return GroupedRecord("a", "first");
@@ -110,7 +111,7 @@ public sealed class ExportFormatTests : IDisposable
     public async Task TabDelimitedUsesLocalizationAndNormalizesControlCharacters()
     {
         var path = Path.Combine(workspace.FullName, "tab.txt");
-        var record = new CatalogRecord("track", "name\nline\tend", CatalogRecordKind.File) { Size = 12345 };
+        var record = new CatalogItem("track", "name\nline\tend", CatalogItemKind.File) { Size = 12345 };
         await new PlainTextListExportPlugin(new RecordingTranslationService()).WriteAsync(path, new InMemoryCatalogRepository(new[] { record }),
             new PlainTextListExportOptions
             {
@@ -126,7 +127,7 @@ public sealed class ExportFormatTests : IDisposable
     public async Task FailingEncodingDoesNotPublishOrLeaveAStagingFile()
     {
         var path = Path.Combine(workspace.FullName, "unsupported.txt");
-        var record = new CatalogRecord("track", "夏祭り", CatalogRecordKind.File);
+        var record = new CatalogItem("track", "夏祭り", CatalogItemKind.File);
         var exception = await Assert.ThrowsAnyAsync<PlainTextListExportException>(() =>
             new PlainTextListExportPlugin(new RecordingTranslationService()).WriteAsync(path, new InMemoryCatalogRepository(new[] { record }),
                 new PlainTextListExportOptions { EncodingName = "windows-1252" }));
@@ -152,11 +153,11 @@ public sealed class ExportFormatTests : IDisposable
     {
         var path = Path.Combine(workspace.FullName, "cancelled.txt");
         using var cancellation = new CancellationTokenSource();
-        async IAsyncEnumerable<CatalogRecord> Records()
+        async IAsyncEnumerable<CatalogItem> Records()
         {
-            yield return new CatalogRecord("first", "First", CatalogRecordKind.File);
+            yield return new CatalogItem("first", "First", CatalogItemKind.File);
             await cancellation.CancelAsync();
-            yield return new CatalogRecord("second", "Second", CatalogRecordKind.File);
+            yield return new CatalogItem("second", "Second", CatalogItemKind.File);
         }
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
@@ -164,8 +165,8 @@ public sealed class ExportFormatTests : IDisposable
         Assert.Empty(workspace.EnumerateFiles());
     }
 
-    private static CatalogRecord GroupedRecord(string name, string disk) =>
-        new(name, name, CatalogRecordKind.File)
+    private static CatalogItem GroupedRecord(string name, string disk) =>
+        new(name, name, CatalogItemKind.File)
         {
             Properties = new SkyCD.SDK.Properties.PropertiesCollection { [KnownPropertyKeys.VolumeLabel] = disk }
         };

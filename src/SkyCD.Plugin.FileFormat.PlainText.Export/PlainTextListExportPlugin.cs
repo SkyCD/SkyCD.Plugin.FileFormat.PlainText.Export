@@ -1,4 +1,5 @@
 using SkyCD.SDK.Services;
+using SkyCD.SDK.Models;
 using SkyCD.SDK.Properties;
 using SkyCD.Plugin.FileFormat.PlainText.Export.Exceptions;
 using SkyCD.Plugin.FileFormat.PlainText.Export.Models;
@@ -63,10 +64,10 @@ public sealed class PlainTextListExportPlugin : IFileExporter
             CanWrite: true);
 
     public async Task<IReadOnlyList<FileFormatDataLossItem>> AssessDataLossAsync(string fileName,
-        ICatalogReadRepository catalog,
+        ICatalog catalog,
         CancellationToken cancellationToken = default)
     {
-        var records = catalog.ReadDocumentsAsync(cancellationToken);
+        var records = catalog.Items.GetAll(cancellationToken);
         var entries = await records.Select(static record => new FileFormatDataLossEntry(record.Id, record.ParentId,
                 record.Name, record.Kind.ToString(), record.Size, record.Status,
                 record.Properties.ToDictionary(static pair => pair.Key, static _ => (string?)null)))
@@ -77,16 +78,16 @@ public sealed class PlainTextListExportPlugin : IFileExporter
         return items;
     }
 
-    public Task<long> WriteAsync(string destinationPath, ICatalogReadRepository catalog,
-        IReadOnlyDictionary<string, object?>? metadata = null, CancellationToken cancellationToken = default) =>
+    public Task<long> WriteAsync(string destinationPath, ICatalog catalog,
+        CancellationToken cancellationToken = default) =>
         WriteAsync(destinationPath, catalog, new PlainTextListExportOptions(), cancellationToken);
 
     /// <summary>Writes the record stream using the selected list export settings.</summary>
-    public async Task<long> WriteAsync(string destinationPath, ICatalogReadRepository catalog,
+    public async Task<long> WriteAsync(string destinationPath, ICatalog catalog,
         PlainTextListExportOptions export,
         CancellationToken cancellationToken = default)
     {
-        var records = catalog.ReadDocumentsAsync(cancellationToken);
+        var records = catalog.Items.GetAll(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         var encoding = ResolveEncoding(export.EncodingName);
         var culture = ResolveCulture(export.CultureName);
@@ -142,7 +143,7 @@ public sealed class PlainTextListExportPlugin : IFileExporter
 
     private static async Task WriteContentAsync(
         Stream target,
-        IAsyncEnumerable<CatalogRecord> records,
+        IAsyncEnumerable<CatalogItem> records,
         PlainTextListExportOptions export,
         string[] columns,
         Dictionary<string, int> explicitWidths,
@@ -166,7 +167,7 @@ public sealed class PlainTextListExportPlugin : IFileExporter
         }
 
         var measured = new int[columns.Length];
-        var sample = new List<CatalogRecord>();
+        var sample = new List<CatalogItem>();
         await using var enumerator = records.GetAsyncEnumerator(cancellationToken);
         while (sample.Count < sampleLimit && await enumerator.MoveNextAsync())
         {
@@ -211,7 +212,7 @@ public sealed class PlainTextListExportPlugin : IFileExporter
 
     private static async Task WriteTabDelimitedAsync(
         StreamWriter writer,
-        IAsyncEnumerable<CatalogRecord> records,
+        IAsyncEnumerable<CatalogItem> records,
         PlainTextListExportOptions export,
         string[] columns,
         FieldFormatter formatter,
@@ -232,7 +233,7 @@ public sealed class PlainTextListExportPlugin : IFileExporter
         }
     }
 
-    private static async Task<string?> WriteGroupSeparatorAsync(StreamWriter writer, CatalogRecord record,
+    private static async Task<string?> WriteGroupSeparatorAsync(StreamWriter writer, CatalogItem record,
         string? groupBy, FieldFormatter formatter, string? group)
     {
         if (groupBy is null)
@@ -251,7 +252,7 @@ public sealed class PlainTextListExportPlugin : IFileExporter
 
     private static async Task<string?> WriteFixedRowAsync(
         StreamWriter writer,
-        CatalogRecord row,
+        CatalogItem row,
         string[] columns,
         FieldFormatter formatter,
         int[] widths,
@@ -278,7 +279,7 @@ public sealed class PlainTextListExportPlugin : IFileExporter
         string[] columns,
         FieldFormatter formatter,
         Dictionary<string, int> explicitWidths,
-        CatalogRecord row)
+        CatalogItem row)
     {
         for (var i = 0; i < columns.Length; i++)
         {
@@ -292,7 +293,7 @@ public sealed class PlainTextListExportPlugin : IFileExporter
         }
     }
 
-    private static object? ResolveValue(CatalogRecord record, string column)
+    private static object? ResolveValue(CatalogItem record, string column)
     {
         var normalized = column.ToLowerInvariant();
         switch (normalized)
