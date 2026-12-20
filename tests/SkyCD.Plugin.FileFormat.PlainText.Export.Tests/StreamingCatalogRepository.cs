@@ -18,6 +18,7 @@ internal sealed class StreamingCatalogRepository(IAsyncEnumerable<CatalogItem> r
     public string Id { get; } = Guid.NewGuid().ToString("N");
     public PropertiesCollection Properties { get; } = new();
     public ICatalogItemsCollection Items => this;
+    public ICatalogActionLogCollection ActionLog { get; } = new CatalogActionLogSnapshot([]);
     public Type ElementType => typeof(CatalogItem);
     public Expression Expression => throw new NotSupportedException();
     public IQueryProvider Provider => throw new NotSupportedException();
