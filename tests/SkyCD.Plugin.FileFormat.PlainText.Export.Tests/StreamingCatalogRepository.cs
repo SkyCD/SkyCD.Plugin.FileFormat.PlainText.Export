@@ -14,6 +14,7 @@ namespace SkyCD.Plugin.FileFormat.PlainText.Export.Tests;
 
 internal sealed class StreamingCatalogRepository(IAsyncEnumerable<CatalogItem> records) : ICatalog, ICatalogItemsCollection
 {
+    event EventHandler<CatalogItem>? IQueryableCollection<CatalogItem, string>.Changed { add { } remove { } }
     public string Id { get; } = Guid.NewGuid().ToString("N");
     public PropertiesCollection Properties { get; } = new();
     public ICatalogItemsCollection Items => this;
