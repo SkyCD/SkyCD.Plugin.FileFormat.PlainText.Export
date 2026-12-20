@@ -1,4 +1,3 @@
-using SkyCD.Testing;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -19,7 +18,7 @@ internal sealed class StreamingCatalogRepository(IAsyncEnumerable<CatalogItem> r
     public string Id { get; } = Guid.NewGuid().ToString("N");
     public PropertiesCollection Properties { get; } = new();
     public ICatalogItemsCollection Items => this;
-    public IActionLogCollection ActionLog { get; } = new InMemoryActionLogCollection();
+
     public Type ElementType => typeof(CatalogItem);
     public Expression Expression => throw new NotSupportedException();
     public IQueryProvider Provider => throw new NotSupportedException();
