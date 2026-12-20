@@ -16,9 +16,9 @@
         "type": "Direct",
         "requested": "[3.0.0-alpha.9, 3.0.0-alpha.9]",
         "resolved": "3.0.0-alpha.9",
-        "contentHash": "y078chjukggJ4U9mWKxx1vupcjE10ZgiLFPJcNKypGqoNsQzbFmlzovh7hlx1JVTBrMgDb4XWDopVgOGux7BHg==",
+        "contentHash": "01N46ty3+YWBCxP+SoxD9xzcPOSoVJuVJJdkgpS4zg0mgaKzxiCnMzn0ijBe0aF5QvEZYvu8umsBfpFEDpUv3Q==",
         "dependencies": {
-          "SkyCD.SDK": "[3.0.0-alpha.115, 4.0.0)"
+          "SkyCD.SDK": "[3.0.0-alpha.116, 4.0.0)"
         }
       },
       "xunit": {
@@ -37,6 +37,27 @@
         "requested": "[4.0.1, )",
         "resolved": "4.0.1",
         "contentHash": "8CoAaZkniVekR1ycJyxn+hOz+6ZQCDPcoIsIs6ujd4WyFcBMlxGNU15Qb8Uxd4iO4UmOuETb0M6vzBbwX/mfLA=="
+      },
+      "GirCore.Gio-2.0": {
+        "type": "Transitive",
+        "resolved": "0.8.1",
+        "contentHash": "/Ddc3QqosowxKBdNx2bYGjfkwpCvn0bJg2v1XPfR/IE6fDEsAw7zPEhLMJKeFPehl6Dlm2no/SKh/QXoJCYkTQ==",
+        "dependencies": {
+          "GirCore.GObject-2.0": "0.8.1"
+        }
+      },
+      "GirCore.GLib-2.0": {
+        "type": "Transitive",
+        "resolved": "0.8.1",
+        "contentHash": "WKEIITNPAYuqIic4zXUm021bJFnWCPqt5IW7mqGTlvJBZ+C6VJZukRt0hDSplQifbpEYzlCgxeinyqyyMtVbEA=="
+      },
+      "GirCore.GObject-2.0": {
+        "type": "Transitive",
+        "resolved": "0.8.1",
+        "contentHash": "fu6jkSGTzV8v+kRRLfDnTnfzJ1K+/EoMc55u0OSsfV5tleZY3VJAjyf5MnMmY5SBn1Mj0DE712YMPoQDR3G7RA==",
+        "dependencies": {
+          "GirCore.GLib-2.0": "0.8.1"
+        }
       },
       "Humanizer.Core": {
         "type": "Transitive",
@@ -61,10 +82,21 @@
           "Microsoft.TestPlatform.ObjectModel": "18.11.0"
         }
       },
+      "SkyCD.IO.FileSystem": {
+        "type": "Transitive",
+        "resolved": "1.4.0",
+        "contentHash": "rfsDyJUfwpjYhWqoYyPvF5E5MZve3UgkpkMp9OELxEICUmlCyKMcapbGS9ty3BBOuMW8heVb9sL6cX6CZm/fyQ==",
+        "dependencies": {
+          "GirCore.Gio-2.0": "[0.8.1]"
+        }
+      },
       "SkyCD.SDK": {
         "type": "Transitive",
-        "resolved": "3.0.0-alpha.115",
-        "contentHash": "T3BhDpEe1cawk/jEMq8pnSV7QU4wNwGchO5vMTewv4j7sAlXxLYtRz541ONO7i9I7Noct5xV8TMBrzYIH8H0Mg=="
+        "resolved": "3.0.0-alpha.116",
+        "contentHash": "lYhvsQKqS6r4K0tc1JrRN5r2ZzguhgYgCtajMJaDNszPD8HZj8D056uNsLBIDHggf/jiW4lio6l1y7WMhM7/eg==",
+        "dependencies": {
+          "SkyCD.IO.FileSystem": "[1.4.0, 2.0.0)"
+        }
       },
       "SkyCD.Text.Encodings": {
         "type": "Transitive",
@@ -135,7 +167,7 @@
       "skycd.plugin.fileformat.plaintext.export": {
         "type": "Project",
         "dependencies": {
-          "SkyCD.SDK": "[3.0.0-alpha.115, 3.0.0-alpha.115]",
+          "SkyCD.SDK": "[3.0.0-alpha.116, 3.0.0-alpha.116]",
           "SkyCD.Text.Encodings": "[1.0.0, )",
           "SkyCD.Text.Formatting": "[1.1.0, 1.1.0]",
           "Wcwidth": "[4.0.1, )"
