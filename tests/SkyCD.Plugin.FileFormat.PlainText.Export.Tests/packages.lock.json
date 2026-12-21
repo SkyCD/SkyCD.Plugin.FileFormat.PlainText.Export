@@ -14,11 +14,11 @@
       },
       "SkyCD.Testing": {
         "type": "Direct",
-        "requested": "[3.0.0-alpha.9, 3.0.0-alpha.9]",
-        "resolved": "3.0.0-alpha.9",
-        "contentHash": "LswppWq2GcH6dfIeSTkpfuTALhLWl/dERYpHCR4lJdOH1UtjNpoCtFUr8J0DcGZ6/3maY0/+aZO8eoeWFf6vmg==",
+        "requested": "[3.0.0-alpha.10, 3.0.0-alpha.10]",
+        "resolved": "3.0.0-alpha.10",
+        "contentHash": "Y8N71BFKrsJKNgmt8aYHBQsUs8UiJ3Nz7xjC4Ye1ULR+qt/2/tBDDxSg1dNGeF1LYYvlsgPopadpF00sFOzIYw==",
         "dependencies": {
-          "SkyCD.SDK": "[3.0.0-alpha.116, 4.0.0)"
+          "SkyCD.SDK": "[3.0.0-alpha.121, 4.0.0)"
         }
       },
       "xunit": {
@@ -69,6 +69,20 @@
         "resolved": "18.11.0",
         "contentHash": "MhN9wpvL1Es4hfIYslrsVgIsUdDFxuOBTbAl9mGIMvFo8PP5CLf4DrGdNrfwWSyn0lqi6sssm+I/qkkLL3MU+g=="
       },
+      "Microsoft.Extensions.DependencyInjection.Abstractions": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "a2c4Kp55miXT6G+DSb75pczXQJHgNMzPyZEyMxrrKxuQrgvctcDWJWD9fVe/uGbQdu4Z0c3B7AVKp1DXmD64nQ=="
+      },
+      "Microsoft.Extensions.Logging.Abstractions": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "MTMO2V1eT9Dm5VIpJGLNwIjAjoBErUlfuB+DEaZ0tb8J+Nf/Xlj8he5AztK9p1iOJPIyuBeOrVy2u/CSdsfzPw==",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.0",
+          "System.Diagnostics.DiagnosticSource": "11.0.0"
+        }
+      },
       "Microsoft.TestPlatform.ObjectModel": {
         "type": "Transitive",
         "resolved": "18.11.0",
@@ -92,9 +106,10 @@
       },
       "SkyCD.SDK": {
         "type": "Transitive",
-        "resolved": "3.0.0-alpha.116",
-        "contentHash": "lYhvsQKqS6r4K0tc1JrRN5r2ZzguhgYgCtajMJaDNszPD8HZj8D056uNsLBIDHggf/jiW4lio6l1y7WMhM7/eg==",
+        "resolved": "3.0.0-alpha.121",
+        "contentHash": "wIxbRVXiC4C28ZW//QbGL0oFPTgOfb25r0WEqaK1oh4VOia5UNgFKgGJWy/GsBcOpJVIn1WVTH5RrcYA27phNg==",
         "dependencies": {
+          "Microsoft.Extensions.Logging.Abstractions": "11.0.0",
           "SkyCD.IO.FileSystem": "[1.4.0, 2.0.0)"
         }
       },
@@ -113,6 +128,11 @@
         "dependencies": {
           "Humanizer.Core": "3.0.10"
         }
+      },
+      "System.Diagnostics.DiagnosticSource": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "+boRR9uSKiIPtFeRLGwO5xylhDF80xpwM+dmk5jgIqqeUKLbujGkGICMTKqQrBzKO6fIp8BU8DV6YZkQukqo3A=="
       },
       "UTF.Unknown": {
         "type": "Transitive",
@@ -167,7 +187,7 @@
       "skycd.plugin.fileformat.plaintext.export": {
         "type": "Project",
         "dependencies": {
-          "SkyCD.SDK": "[3.0.0-alpha.116, 3.0.0-alpha.116]",
+          "SkyCD.SDK": "[3.0.0-alpha.121, 3.0.0-alpha.121]",
           "SkyCD.Text.Encodings": "[1.0.0, )",
           "SkyCD.Text.Formatting": "[1.1.0, 1.1.0]",
           "Wcwidth": "[4.0.1, )"

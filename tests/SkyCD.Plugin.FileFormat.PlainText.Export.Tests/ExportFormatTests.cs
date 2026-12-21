@@ -1,6 +1,7 @@
+using SkyCD.SDK.FileFormats.DataLoss;
 using SkyCD.Testing;
-using SkyCD.SDK.Models;
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Items;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -9,8 +10,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.Plugin.FileFormat.PlainText.Export.Exceptions;
 using SkyCD.Plugin.FileFormat.PlainText.Export.Models;
-using SkyCD.SDK.Capabilities.Catalog;
-using SkyCD.SDK.Capabilities.FileFormats;
+
+using SkyCD.SDK.FileFormats.Reading;
+using SkyCD.SDK.FileFormats.Writing;
 using Xunit;
 
 namespace SkyCD.Plugin.FileFormat.PlainText.Export.Tests;
@@ -25,11 +27,34 @@ public sealed class ExportFormatTests : IDisposable
     public void ExposesOnlyTheExporterRole()
     {
         var plugin = new PlainTextListExportPlugin(new RecordingTranslationService());
-        Assert.IsAssignableFrom<IFileExporter>(plugin);
-        Assert.IsNotAssignableFrom<IFileReader>(plugin);
+        Assert.IsAssignableFrom<IFileExporterCapability>(plugin);
+        Assert.IsNotAssignableFrom<IFileReaderCapability>(plugin);
         Assert.Equal("skycd-txt-list", plugin.SupportedFormat.FormatId);
         Assert.False(plugin.SupportedFormat.CanRead);
         Assert.True(plugin.SupportedFormat.CanWrite);
+    }
+
+    [Fact]
+    public async Task AssessmentCountsEveryLostPropertyWithoutMaterializingCatalog()
+    {
+        CatalogItem[] entries =
+        [
+            new("first", "First", CatalogItemKind.File)
+            {
+                Properties = new() { ["Note"] = "first", ["Another"] = 42 }
+            },
+            new("second", "Second", CatalogItemKind.File)
+            {
+                Properties = new() { ["Note"] = "second" }
+            }
+        ];
+        using var catalog = new StreamingCatalogRepository(entries.ToAsyncEnumerable());
+        var plugin = new PlainTextListExportPlugin(new RecordingTranslationService());
+        var loss = await plugin.AssessDataLossAsync("catalog.txt", catalog);
+
+        Assert.Equal(2, loss[FileFormatDataLossCategories.EntryIds]);
+        Assert.Equal(3, loss[FileFormatDataLossCategories.EntryProperties]);
+        Assert.Empty(loss.CustomReasonCounts);
     }
 
     [Fact]
@@ -40,10 +65,10 @@ public sealed class ExportFormatTests : IDisposable
         {
             Path = @"C:\Music\Track.mp3",
             Size = 12345,
-            Properties = new SkyCD.SDK.Properties.PropertiesCollection { [KnownPropertyKeys.LastWriteTime] = "2024-07-14T09:30:45Z" }
+            Properties = new SkyCD.SDK.Database.Catalog.Properties.PropertiesCollection { [KnownPropertyKeys.LastWriteTime] = "2024-07-14T09:30:45Z" }
         };
 
-        IFileExporter plugin = new PlainTextListExportPlugin(new RecordingTranslationService());
+        IFileExporterCapability plugin = new PlainTextListExportPlugin(new RecordingTranslationService());
         var length = await plugin.WriteAsync(path, new InMemoryCatalogRepository(new[] { entry }));
 
         await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None);
@@ -60,7 +85,7 @@ public sealed class ExportFormatTests : IDisposable
         var path = Path.Combine(workspace.FullName, "columns.txt");
         var record = new CatalogItem("track", "Track.mp3", CatalogItemKind.File)
         {
-            Properties = new SkyCD.SDK.Properties.PropertiesCollection
+            Properties = new SkyCD.SDK.Database.Catalog.Properties.PropertiesCollection
             {
                 ["Path"] = "/wrong-path",
                 ["fullpath"] = "/wrong-full-path",
@@ -168,6 +193,6 @@ public sealed class ExportFormatTests : IDisposable
     private static CatalogItem GroupedRecord(string name, string disk) =>
         new(name, name, CatalogItemKind.File)
         {
-            Properties = new SkyCD.SDK.Properties.PropertiesCollection { [KnownPropertyKeys.VolumeLabel] = disk }
+            Properties = new SkyCD.SDK.Database.Catalog.Properties.PropertiesCollection { [KnownPropertyKeys.VolumeLabel] = disk }
         };
 }
