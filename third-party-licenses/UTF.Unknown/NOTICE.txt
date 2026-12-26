@@ -1,0 +1,7 @@
+UTF.Unknown 2.8.0
+Copyright (c) Julian Verdurmen, Rustam Sayfutdinov, Rudi Pettazzi, Shy Shalom
+Source: https://github.com/CharsetDetector/UTF-unknown
+License: Mozilla Public License 1.1
+
+SkyCD.Text.Encodings uses UTF.Unknown to detect legacy character encodings.
+The plugin ships UTF.Unknown unmodified as a separate assembly.
